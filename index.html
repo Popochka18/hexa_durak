@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Гекса-Дурак</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/cards.css">
+</head>
+<body>
+
+<div id="app" data-deck="classic">
+
+  <!-- ═══ СТОЛ ═══ -->
+  <main id="table">
+    <div class="felt-grain"></div>
+    <div class="felt-scratches"></div>
+    <div class="lamp"></div>
+    <div class="vignette"></div>
+
+    <!-- посадочные места для карт на столе (подсветка целей) -->
+    <div id="slots" aria-hidden="true"></div>
+
+    <!-- слой карт: все 86 карт живут здесь постоянно -->
+    <div id="cards"></div>
+
+    <!-- холст частиц -->
+    <canvas id="fx" aria-hidden="true"></canvas>
+
+    <!-- ═══ ИНТЕРФЕЙС ═══ -->
+    <div id="hud">
+
+      <div class="hud-corner hud-tl">
+        <button id="btn-menu" class="ghost-btn" title="Меню">☰</button>
+        <button id="btn-sound" class="ghost-btn" title="Звук" aria-pressed="true">♪</button>
+      </div>
+
+      <div class="hud-corner hud-tr">
+        <div id="ai-plate" class="plate">
+          <span class="plate-name">Соперник</span>
+          <span class="plate-count" id="ai-count">0</span>
+        </div>
+      </div>
+
+      <div id="deck-plate" class="plate deck-plate">
+        <span class="plate-label">В колоде</span>
+        <span class="plate-count" id="deck-count">0</span>
+        <span class="plate-trump" id="trump-label">—</span>
+      </div>
+
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+
+      <div id="log" class="log" aria-label="Ход партии"></div>
+
+      <div id="actions" class="actions">
+        <button id="btn-take"   class="act-btn danger">Беру</button>
+        <button id="btn-done"   class="act-btn">Бито</button>
+        <button id="btn-enough" class="act-btn">Хватит</button>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ═══ ГЛАВНОЕ МЕНЮ ═══ -->
+  <div id="menu" class="overlay">
+    <div class="scroll-panel wide">
+      <h1 class="title">Гекса&#8209;Дурак</h1>
+      <p class="subtitle">Шесть мастей. Восемьдесят шесть карт. Один дурак.</p>
+
+      <div class="rule-strip">
+        <span><b>92</b> карты</span>
+        <span><b>6</b> мастей</span>
+        <span><b>15</b> рангов</span>
+        <span><b>2</b> джокера</span>
+        <span class="warn">Джокер ≠ козырный туз</span>
+      </div>
+
+      <h2 class="section-h">Колода</h2>
+      <div id="deck-picker" class="deck-picker"></div>
+
+      <h2 class="section-h">Соперник</h2>
+      <div id="diff-picker" class="seg">
+        <button data-diff="calm"    class="seg-btn">Осторожный</button>
+        <button data-diff="sharp"   class="seg-btn is-on">Расчётливый</button>
+        <button data-diff="ruthless" class="seg-btn">Безжалостный</button>
+      </div>
+
+      <div class="menu-actions">
+        <button id="btn-start" class="act-btn primary big">Сдать карты</button>
+        <button id="btn-resume" class="act-btn hidden">Вернуться к партии</button>
+      </div>
+
+      <details class="rules">
+        <summary>Правила стола</summary>
+        <div class="rules-body">
+          <p><b>Старшинство:</b> 1 · 2 · 3 · 4 · 5 · 6 · 7 · 8 · 9 · 10 · Валет · <b>Башня</b> · Дама · Король · Туз.
+             Башня стоит между Валетом и Дамой.</p>
+          <p><b>Масти:</b> Колёса, Короны, Пики, Кресты, Бубны, Черви. Козырь вскрывается нижней картой колоды.</p>
+          <p><b>Джокер</b> — дикая карта. В момент хода вы объявляете любую масть и любой номинал; джокер держит
+             это обличье до конца хода. <span class="warn">Козырным Тузом джокер стать не может — никогда.</span>
+             Отсюда следствие: <i>козырных Короля и Туза джокером не побить</i> — на них потребовался бы
+             козырный Туз, а он джокеру заказан.</p>
+          <p><b>Ход:</b> раздача по 6, подкидывать можно только карты рангов, уже лежащих на столе; не больше 6 карт
+             за ход и не больше, чем есть на руках у защищающегося.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- ═══ СВИТОК ДЖОКЕРА ═══ -->
+  <div id="joker-modal" class="overlay hidden">
+    <div class="scroll-panel joker-panel">
+      <h2 class="title small">Обличье Джокера</h2>
+      <p class="subtitle">Назовите масть и номинал. До конца хода джокер станет этой картой.</p>
+
+      <div class="joker-body">
+        <div class="joker-choose">
+          <div class="joker-col">
+            <h3 class="section-h tight">Масть</h3>
+            <div id="joker-suits" class="joker-suits"></div>
+          </div>
+          <div class="joker-col grow">
+            <h3 class="section-h tight">Номинал</h3>
+            <div id="joker-ranks" class="joker-ranks"></div>
+          </div>
+        </div>
+
+        <div class="joker-preview">
+          <div id="joker-card-slot" class="joker-card-slot"></div>
+          <p id="joker-verdict" class="joker-verdict"></p>
+        </div>
+      </div>
+
+      <div class="menu-actions tight">
+        <button id="joker-cancel" class="act-btn">Отступить</button>
+        <button id="joker-ok" class="act-btn primary" disabled>Объявить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ КОНЕЦ ПАРТИИ ═══ -->
+  <div id="over-modal" class="overlay hidden">
+    <div class="scroll-panel narrow">
+      <h2 id="over-title" class="title small"></h2>
+      <p id="over-text" class="subtitle"></p>
+      <div class="menu-actions">
+        <button id="btn-again" class="act-btn primary big">Ещё партию</button>
+        <button id="btn-to-menu" class="act-btn">В меню</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/cards.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

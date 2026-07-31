@@ -1,0 +1,198 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Гекса-Дурак · КАРТЫ
+   Рисунок карты целиком лежит в PNG (assets/cards/<колода>/…), поэтому
+   здесь только геометрия, переворот, тени и состояния. Переменные тем
+   остались для оправы интерфейса: козырный кант, метка джокера, цвета
+   мастей в свитке и на табличке козыря.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Классическая ───────────────────────────────────────────────── */
+[data-deck="classic"] {
+  --gild: #a8862f;
+  --s-wheels: #7a5320; --s-crowns: #a8862f; --s-spades: #4a4a52;
+  --s-crosses: #55584c; --s-diamonds: #c0473f; --s-hearts: #c9524c;
+  --s-joker: #9b74d8;
+}
+/* ── 2. Ржавый стимпанк ────────────────────────────────────────────── */
+[data-deck="steampunk"] {
+  --gild: #c98a3a;
+  --s-wheels: #b07a2c; --s-crowns: #c99334; --s-spades: #6a5f52;
+  --s-crosses: #6e6355; --s-diamonds: #c05a2e; --s-hearts: #b84d36;
+  --s-joker: #46b39a;
+}
+/* ── 3. Тёмное фэнтези ─────────────────────────────────────────────── */
+[data-deck="fantasy"] {
+  --gild: #9a7fd0;
+  --s-wheels: #8fa2b8; --s-crowns: #c9a94a; --s-spades: #dcd6ca;
+  --s-crosses: #a9bd97; --s-diamonds: #c4453c; --s-hearts: #d2564a;
+  --s-joker: #b98cff;
+}
+/* ── 4. Королевский двор ───────────────────────────────────────────── */
+[data-deck="royal"] {
+  --gild: #c9a227;
+  --s-wheels: #8e6fc4; --s-crowns: #c9a227; --s-spades: #6d78a0;
+  --s-crosses: #5b7bab; --s-diamonds: #c04255; --s-hearts: #c9505f;
+  --s-joker: #b0559a;
+}
+/* ── 5. Таро ───────────────────────────────────────────────────────── */
+[data-deck="tarot"] {
+  --gild: #b8892f;
+  --s-wheels: #46958e; --s-crowns: #b8892f; --s-spades: #6b6050;
+  --s-crosses: #7d8f5c; --s-diamonds: #c05c3a; --s-hearts: #c45c4c;
+  --s-joker: #9268cc;
+}
+/* ── 6. Минимализм ─────────────────────────────────────────────────── */
+[data-deck="minimal"] {
+  --gild: #8a8f96;
+  --s-wheels: #8b8b93; --s-crowns: #a0906a; --s-spades: #6f6f76;
+  --s-crosses: #82828a; --s-diamonds: #d94a4a; --s-hearts: #e35555;
+  --s-joker: #5b8cf0;
+}
+
+/* ═══ ГЕОМЕТРИЯ ═════════════════════════════════════════════════════ */
+
+.card {
+  position: absolute;
+  left: 0; top: 0;
+  width: var(--cw);
+  height: var(--ch);
+  perspective: 1100px;
+  will-change: transform;
+  transition: transform .52s var(--ease-throw), opacity .3s ease;
+}
+.card.no-anim { transition: none !important; }
+
+.cwrap, .c3d { position: absolute; inset: 0; transform-style: preserve-3d; }
+
+.c3d {
+  transform: translateY(var(--lift, 0px)) rotateY(var(--flip, 0deg));
+  transition: transform .34s var(--ease-throw);
+}
+.card.down .c3d { --flip: 180deg; }
+
+/* Скругление совпадает с тем, что запечено в PNG (0.075 ширины),
+   иначе тень ляжет прямоугольником поверх прозрачных углов. */
+.cf {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--cw) * .075);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow:
+    0 calc(1px + var(--sh, .5) * var(--cw) * .13) calc(4px + var(--sh, .5) * var(--cw) * .2) rgba(0,0,0,.62),
+    0 1px 2px rgba(0,0,0,.5);
+}
+.cf.back { transform: rotateY(180deg); }
+
+.cf img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  -webkit-user-drag: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Козырь на руке — тонкий золотой кант поверх картинки */
+.cf.front.is-trump {
+  box-shadow:
+    inset 0 0 0 1px var(--gild),
+    inset 0 0 calc(var(--cw) * .1) rgba(255, 225, 170, .3),
+    0 calc(1px + var(--sh, .5) * var(--cw) * .13) calc(4px + var(--sh, .5) * var(--cw) * .2) rgba(0,0,0,.62);
+}
+
+/* Метка на джокере, принявшем обличье */
+.wild-mark {
+  position: absolute;
+  left: 50%; top: calc(var(--cw) * .12);
+  transform: translateX(-50%);
+  display: none;
+  font: 700 calc(var(--cw) * .1)/1 var(--serif);
+  letter-spacing: .12em;
+  padding: calc(var(--cw) * .025) calc(var(--cw) * .075);
+  border: 1px solid var(--s-joker);
+  border-radius: 1px;
+  color: var(--s-joker);
+  background: rgba(255, 255, 255, .82);
+  box-shadow: 0 1px 3px rgba(0,0,0,.3);
+  z-index: 3;
+}
+.cf.front.is-wild .wild-mark { display: block; }
+
+/* ── Состояния ─────────────────────────────────────────────────────── */
+
+.card.mine { cursor: default; }
+.card.mine.playable { cursor: pointer; }
+.card.mine.playable:hover { z-index: 860 !important; }
+.card.mine.playable:hover .c3d { --lift: calc(var(--ch) * -.19); }
+.card.mine.playable:hover .cf.front {
+  box-shadow: 0 calc(var(--cw) * .2) calc(var(--cw) * .3) rgba(0,0,0,.6),
+              0 0 calc(var(--cw) * .3) rgba(214,178,96,.4);
+}
+.card.mine.playable:hover .cf.front.is-trump {
+  box-shadow: inset 0 0 0 1px var(--gild),
+              0 calc(var(--cw) * .2) calc(var(--cw) * .3) rgba(0,0,0,.6),
+              0 0 calc(var(--cw) * .3) rgba(214,178,96,.55);
+}
+.card.mine.muted .cf.front { filter: brightness(.5) saturate(.5); }
+
+/* Карта, которую сейчас надо покрыть */
+.card.target .cf.front { animation: target-pulse 1.7s ease-in-out infinite; }
+@keyframes target-pulse {
+  0%, 100% { box-shadow: 0 4px 14px rgba(0,0,0,.6); }
+  50%      { box-shadow: 0 4px 14px rgba(0,0,0,.6), 0 0 22px rgba(214,178,96,.55); }
+}
+
+/* Удар о сукно */
+.card.land .cwrap { animation: land .44s var(--ease-throw); }
+@keyframes land {
+  0%   { transform: scale(1.14); }
+  55%  { transform: scale(.965); }
+  78%  { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+
+/* Отказ: карта дёргается и остаётся на месте */
+.card.nudge .cwrap { animation: nudge .34s ease; }
+@keyframes nudge {
+  0%, 100% { transform: translateX(0); }
+  22%      { transform: translateX(-5px) rotate(-1.6deg); }
+  55%      { transform: translateX(5px)  rotate(1.6deg); }
+  80%      { transform: translateX(-2px); }
+}
+
+/* Статичная карта — превью в свитке джокера */
+.card.static {
+  position: relative;
+  display: block;
+  width: var(--cw); height: var(--ch);
+  transition: none;
+}
+.card.static .cf { --sh: .5; }
+
+/* Превью колод в меню */
+.deck-swatch {
+  position: relative;
+  display: block;
+  width: 92px; height: 104px;
+}
+.deck-swatch img {
+  position: absolute;
+  width: 58px; height: auto;
+  border-radius: 4px;
+  box-shadow: 0 6px 16px rgba(0,0,0,.6);
+}
+.deck-swatch .sw-back { left: 0;  top: 0;  transform: rotate(-6deg); }
+.deck-swatch .sw-face { left: 30px; top: 12px; transform: rotate(7deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition-duration: .2s; }
+  .card.land .cwrap, .card.nudge .cwrap { animation: none; }
+  .card.target .cf.front {
+    animation: none;
+    box-shadow: 0 4px 14px rgba(0,0,0,.6), 0 0 20px rgba(214,178,96,.5);
+  }
+}
